@@ -1,0 +1,168 @@
+#!/bin/zsh
+# Shared configuration for the native dependency builds.
+# Sourced by the other scripts; not meant to be run directly.
+
+set -euo pipefail
+
+VENDOR_DIR="${0:A:h:h}"
+# FFmpeg's configure can't handle spaces in paths (the project lives in
+# "Untitled Project"), so all build paths go through a space-free symlink.
+REAL_BUILD_ROOT="$VENDOR_DIR/.build"
+BUILD_ROOT="${TMPDIR:-/tmp}/aino-vendor-build"
+mkdir -p "$REAL_BUILD_ROOT"
+[[ "$(readlink "$BUILD_ROOT" 2>/dev/null)" == "$REAL_BUILD_ROOT" ]] || ln -sfn "$REAL_BUILD_ROOT" "$BUILD_ROOT"
+SRC_DIR="$BUILD_ROOT/src"          # downloaded third-party sources (untrusted)
+WORK_DIR="$BUILD_ROOT/work"        # per-platform build trees
+PREFIX_ROOT="$BUILD_ROOT/prefix"   # per-platform install prefixes
+VENV_DIR="$BUILD_ROOT/venv"        # meson, ninja, pkgconf, cmake
+OUTPUT_DIR="$VENDOR_DIR/Frameworks"
+
+MIN_IOS="17.0"
+JOBS="$(sysctl -n hw.ncpu)"
+
+# Pinned upstream versions. Publish these exact sources alongside each app
+# release to meet the LGPL's source-distribution requirement.
+typeset -A VERSIONS=(
+    ffmpeg      n8.1.3
+    fribidi     v1.0.18
+    freetype    VER-2-14-3
+    harfbuzz    15.1.0
+    libass      0.17.5
+    libplacebo  v7.387.0
+    mpv         v0.42.0
+    libsmb2     v6.0.0
+    libnfs      libnfs-8.0.1
+)
+typeset -A REPOS=(
+    ffmpeg      https://github.com/FFmpeg/FFmpeg.git
+    fribidi     https://github.com/fribidi/fribidi.git
+    freetype    https://github.com/freetype/freetype.git
+    harfbuzz    https://github.com/harfbuzz/harfbuzz.git
+    libass      https://github.com/libass/libass.git
+    libplacebo  https://code.videolan.org/videolan/libplacebo.git
+    mpv         https://github.com/mpv-player/mpv.git
+    libsmb2     https://github.com/sahlberg/libsmb2.git
+    libnfs      https://github.com/sahlberg/libnfs.git
+)
+
+# Platforms we build: name -> "sdk clang-target"
+PLATFORMS=(iphoneos iphonesimulator)
+typeset -A TARGETS=(
+    iphoneos        arm64-apple-ios$MIN_IOS
+    iphonesimulator arm64-apple-ios$MIN_IOS-simulator
+)
+
+TOOLS_BIN="$BUILD_ROOT/bin"          # pkg-config shim pointing at the real pkgconf binary
+export PATH="$TOOLS_BIN:$VENV_DIR/bin:$PATH"
+
+log() { print -P "%F{cyan}==>%f $*" }
+
+sdk_path() { xcrun --sdk "$1" --show-sdk-path }
+
+# Writes a meson cross file for a platform and prints its path.
+cross_file() {
+    local platform=$1 target=${TARGETS[$1]} sdk=$(sdk_path $1)
+    local file="$WORK_DIR/$platform/cross.ini"
+    local subsystem=ios
+    [[ $platform == iphonesimulator ]] && subsystem=ios-simulator
+    mkdir -p "${file:h}"
+    cat > "$file" <<CROSS
+[binaries]
+c = ['$(xcrun --sdk $platform -f clang)']
+cpp = ['$(xcrun --sdk $platform -f clang++)']
+objc = ['$(xcrun --sdk $platform -f clang)']
+objcpp = ['$(xcrun --sdk $platform -f clang++)']
+ar = ['$(xcrun --sdk $platform -f ar)']
+strip = ['$(xcrun --sdk $platform -f strip)']
+pkg-config = ['$TOOLS_BIN/pkg-config']
+
+[built-in options]
+c_args = ['-target', '$target', '-isysroot', '$sdk', '-fno-common']
+cpp_args = ['-target', '$target', '-isysroot', '$sdk', '-fno-common']
+objc_args = ['-target', '$target', '-isysroot', '$sdk', '-fno-common']
+objcpp_args = ['-target', '$target', '-isysroot', '$sdk', '-fno-common']
+c_link_args = ['-target', '$target', '-isysroot', '$sdk']
+cpp_link_args = ['-target', '$target', '-isysroot', '$sdk']
+objc_link_args = ['-target', '$target', '-isysroot', '$sdk']
+objcpp_link_args = ['-target', '$target', '-isysroot', '$sdk']
+
+[properties]
+pkg_config_libdir = ['$PREFIX_ROOT/$platform/lib/pkgconfig']
+
+[host_machine]
+system = 'darwin'
+subsystem = '$subsystem'
+kernel = 'xnu'
+cpu_family = 'aarch64'
+cpu = 'arm64'
+endian = 'little'
+CROSS
+    print -r -- "$file"
+}
+
+# Common meson setup for a static, release build into the platform prefix.
+meson_build() {
+    local name=$1 platform=$2; shift 2
+    local build="$WORK_DIR/$platform/$name"
+    local prefix="$PREFIX_ROOT/$platform"
+    log "meson: $name ($platform)"
+    rm -rf "$build"
+    PKG_CONFIG_LIBDIR="$prefix/lib/pkgconfig" meson setup "$build" "$SRC_DIR/$name" \
+        --cross-file "$(cross_file $platform)" \
+        --prefix "$prefix" --libdir lib \
+        --buildtype release -Ddefault_library=static -Db_ndebug=true \
+        "$@"
+    meson compile -C "$build" -j "$JOBS"
+    meson install -C "$build" --quiet
+}
+
+# Wraps a dylib + headers into an iOS framework bundle.
+#   make_framework <Name> <platform> <dylib> <modulemap-umbrella-header> <headers...>
+make_framework() {
+    local name=$1 platform=$2 dylib=$3 umbrella=$4; shift 4
+    local fw="$WORK_DIR/$platform/frameworks/$name.framework"
+    local supported=iPhoneOS
+    [[ $platform == iphonesimulator ]] && supported=iPhoneSimulator
+    rm -rf "$fw"; mkdir -p "$fw/Headers" "$fw/Modules"
+    cp "$dylib" "$fw/$name"
+    cp "$@" "$fw/Headers/"
+    cp "$umbrella" "$fw/Headers/"
+    cat > "$fw/Modules/module.modulemap" <<MAP
+framework module $name {
+    umbrella header "${umbrella:t}"
+    export *
+    module * { export * }
+}
+MAP
+    cat > "$fw/Info.plist" <<PLIST
+<?xml version="1.0" encoding="UTF-8"?>
+<!DOCTYPE plist PUBLIC "-//Apple//DTD PLIST 1.0//EN" "http://www.apple.com/DTDs/PropertyList-1.0.dtd">
+<plist version="1.0">
+<dict>
+    <key>CFBundleDevelopmentRegion</key><string>en</string>
+    <key>CFBundleExecutable</key><string>$name</string>
+    <key>CFBundleIdentifier</key><string>app.aino.$name</string>
+    <key>CFBundleInfoDictionaryVersion</key><string>6.0</string>
+    <key>CFBundleName</key><string>$name</string>
+    <key>CFBundlePackageType</key><string>FMWK</string>
+    <key>CFBundleShortVersionString</key><string>1.0</string>
+    <key>CFBundleVersion</key><string>1</string>
+    <key>CFBundleSupportedPlatforms</key><array><string>$supported</string></array>
+    <key>MinimumOSVersion</key><string>$MIN_IOS</string>
+</dict>
+</plist>
+PLIST
+    print -r -- "$fw"
+}
+
+# Combines the per-platform frameworks into Frameworks/<Name>.xcframework.
+make_xcframework() {
+    local name=$1 args=()
+    for platform in $PLATFORMS; do
+        args+=(-framework "$WORK_DIR/$platform/frameworks/$name.framework")
+    done
+    mkdir -p "$OUTPUT_DIR"
+    rm -rf "$OUTPUT_DIR/$name.xcframework"
+    xcodebuild -create-xcframework "${args[@]}" -output "$OUTPUT_DIR/$name.xcframework" >/dev/null
+    log "Created $OUTPUT_DIR/$name.xcframework"
+}

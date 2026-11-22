@@ -48,4 +48,5 @@ To build from the release tarballs instead of cloning upstream, extract each one
 ## Licenses
 
 The libraries are under their own licenses (see `licenses/` and `SOURCES.md`). The build scripts in
-`scripts/` are provided so the libraries can be rebuilt.
+`scripts/` and this documentation are under the MIT License (see `LICENSE`); that license does not
+cover the libraries.

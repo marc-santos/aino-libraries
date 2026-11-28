@@ -26,6 +26,7 @@ JOBS="$(sysctl -n hw.ncpu)"
 # Pinned upstream versions. Publish these exact sources alongside each app
 # release to meet the LGPL's source-distribution requirement.
 typeset -A VERSIONS=(
+    dav1d       1.5.5
     ffmpeg      n8.1.3
     fribidi     v1.0.18
     freetype    VER-2-14-3
@@ -37,6 +38,7 @@ typeset -A VERSIONS=(
     libnfs      libnfs-8.0.1
 )
 typeset -A REPOS=(
+    dav1d       https://code.videolan.org/videolan/dav1d.git
     ffmpeg      https://github.com/FFmpeg/FFmpeg.git
     fribidi     https://github.com/fribidi/fribidi.git
     freetype    https://github.com/freetype/freetype.git

@@ -9,9 +9,13 @@ replace it.
 
 | Framework | Contents | License |
 |---|---|---|
-| `Libmpv.xcframework` | mpv, FFmpeg, libplacebo, FriBidi (LGPL-2.1-or-later); libass (ISC), HarfBuzz (MIT), FreeType (FTL) | LGPL-2.1-or-later as a whole |
+| `Libmpv.xcframework` | mpv, FFmpeg, libplacebo, FriBidi (LGPL-2.1-or-later); libass (ISC), HarfBuzz (MIT), FreeType (FTL), dav1d (BSD-2-Clause) | LGPL-2.1-or-later as a whole |
 | `Libsmb2.xcframework` | libsmb2 | LGPL-2.1-or-later |
 | `Libnfs.xcframework` | libnfs (the library only; its utilities and examples are GPL and are not built). Its protocol files are BSD. | LGPL-2.1-or-later |
+
+Since 2026-11-28 FFmpeg decodes AV1 through dav1d, and `Libmpv` also exports FFmpeg's public API
+(`av_*`, `avformat_*`, `avio_*`, `avcodec_*`, `avutil_*`) with the FFmpeg headers that API needs, so the
+app can remux video with FFmpeg directly. A replacement `Libmpv` must export the same.
 
 Exact versions, upstream repositories, commits and checksums are in [`SOURCES.md`](SOURCES.md).
 License texts are in [`licenses/`](licenses/). The source of each shipped version is attached to this
@@ -43,6 +47,9 @@ zsh scripts/build-libsmb2.sh      # -> Frameworks/Libsmb2.xcframework
 zsh scripts/build-libnfs.sh       # -> Frameworks/Libnfs.xcframework
 zsh scripts/check-frameworks.sh   # checks each slice's platform, minimum OS and exports
 ```
+
+`scripts/list-notice-files.sh` and `scripts/extract_notices.py` collect the third-party notices the app
+shows in its Acknowledgements; they aren't needed to build.
 
 To build from the release tarballs instead of cloning upstream, extract each one into `.build/src/`
 (each archive's top folder is the library's name, for example `.build/src/mpv`) and skip

@@ -8,7 +8,8 @@ source "${0:A:h}/env.sh"
 
 # The exported symbols each framework may have (zsh patterns).
 typeset -A ALLOWED=(
-    Libmpv  '_mpv_*'
+    # mpv's API and FFmpeg's public one (FFMPEG_EXPORTS in build-libmpv.sh).
+    Libmpv  '(_mpv_*|_av_*|_avformat_*|_avio_*|_avcodec_*|_avutil_*)'
     Libsmb2 '(_smb2_*|_nterror_to_str|_nterror_to_errno)'
     Libnfs  '(_nfs_*|_nfs4_*|_mount_*|_free_nfs_srvr_list)'
 )

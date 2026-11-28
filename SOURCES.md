@@ -4,7 +4,7 @@ The exact versions that ship in Aino. The commit is the authoritative pin; the t
 `scripts/env.sh` clones. Tarballs are attached to the Release and are checkouts of that commit with
 submodules and without `.git` metadata.
 
-Since 2026-11-28 the scripts also build tvOS (device and simulator) from the same sources.
+Since 2026-11-28 the scripts also build tvOS (device and simulator) from the same sources, FFmpeg decodes AV1 through dav1d (`--enable-libdav1d`), and `Libmpv` exports FFmpeg's public API.
 
 | Library | Version | Framework | License | Upstream | Commit | Tarball |
 |---|---|---|---|---|---|---|
@@ -14,8 +14,9 @@ Since 2026-11-28 the scripts also build tvOS (device and simulator) from the sam
 | FriBidi | v1.0.18 | Libmpv | LGPL-2.1-or-later | https://github.com/fribidi/fribidi | `15393e4937aa95bcf865d92143735746aeb654fa` | `fribidi-v1.0.18.tar.gz` |
 | libass | 0.17.5 | Libmpv | ISC | https://github.com/libass/libass | `4a05d8127f525943ebf45fdc6497c9e665947f0d` | `libass-0.17.5.tar.gz` |
 | HarfBuzz | 15.1.0 | Libmpv | MIT | https://github.com/harfbuzz/harfbuzz | `3df40d9b98d6b32f0e4288d4ecfbb158ddb3a372` | `harfbuzz-15.1.0.tar.gz` |
+| dav1d | 1.5.5 | Libmpv | BSD-2-Clause | https://code.videolan.org/videolan/dav1d | `6c7bee685677fd997a431302be4fea8ea4017606` | `dav1d-1.5.5.tar.gz` |
 | FreeType | VER-2-14-3 (2.14.3) | Libmpv | FreeType License (FTL) | https://github.com/freetype/freetype | `0a0221a1347e2f1e07c395263540026e9a0aa7c7` | `freetype-VER-2-14-3.tar.gz` |
-| libsmb2 | v6.0.0 (tag `libsmb2-6.0`) | Libsmb2 | LGPL-2.1-or-later | https://github.com/sahlberg/libsmb2 | `b9444620ba7f26ed216a663bf2282a9427e36c36` | `libsmb2-libsmb2-6.0.tar.gz` |
+| libsmb2 | v6.0.0 (also tagged `libsmb2-6.0`) | Libsmb2 | LGPL-2.1-or-later | https://github.com/sahlberg/libsmb2 | `b9444620ba7f26ed216a663bf2282a9427e36c36` | `libsmb2-v6.0.0.tar.gz` |
 | libnfs | libnfs-8.0.1 | Libnfs | LGPL-2.1-or-later (protocol files BSD) | https://github.com/sahlberg/libnfs | `504caa8c1c249da799b4a3bf88419f10b650e75b` | `libnfs-libnfs-8.0.1.tar.gz` |
 
 ## Submodules inside the tarballs
@@ -33,15 +34,16 @@ Since 2026-11-28 the scripts also build tvOS (device and simulator) from the sam
 ## Checksums (SHA-256)
 
 ```
-2386aef1ad5185834d0a113c43bd10af5190fb5e8d5842fd833026e9d3c8273e  ffmpeg-n8.1.3.tar.gz
-5aa2fc9a913ba7c4c32226ad96589007221e680363aa0db60504ffbca63b0a56  freetype-VER-2-14-3.tar.gz
-d97e9b6578c542e2fe16f1d7860544c6b660b9d5a0c6d3d357f74dd11fa3eb7e  fribidi-v1.0.18.tar.gz
-0f8a3433e74ddc798004e4d1866fd9cd48fdb447130dbfe756b31be435c6aa58  harfbuzz-15.1.0.tar.gz
-418805bd557aa5fc3310c90cb879bd63b23a2ea7f0a7a8af69bade10be8e7c1d  libass-0.17.5.tar.gz
-9aec2b1c64abcbb94a5e3149540dabdf9b1628ee1058eccca932b3f007828628  libnfs-libnfs-8.0.1.tar.gz
-3c62ccb98a4015e98b67284c7eff7c8398cb8e8ad57f62eae6fc751f52d48c5a  libplacebo-v7.387.0.tar.gz
-8a48d3809b68741906c3a4f2171a73f8b23a4a82c50b9caeb876b884fd82ed5e  libsmb2-libsmb2-6.0.tar.gz
-b9a763b9ab8d5d84bbc4c46760d73fd05bc00ee6b6617582bcc9804991c91907  mpv-v0.42.0.tar.gz
+86a1b1e67ac64780f87f12191eabca0b8e22ff3781294ed36995ceef1854b8c7  dav1d-1.5.5.tar.gz
+8ecf85a234bd96acd2f434852e5264deb4aa0e2b9ff8eac949732eb0a6657149  ffmpeg-n8.1.3.tar.gz
+ede5562f213d61cf03c8693887eac2b8dc1764557ba643a6634f7582b90bafb4  freetype-VER-2-14-3.tar.gz
+1cd3f31268757fd17c261f309ea41eb1086f598e846f12c48126b0385f7200cc  fribidi-v1.0.18.tar.gz
+a0b4ed24eaee152f250aeecea16dd37cceb6c75d3fc0244107ac11b9d3292911  harfbuzz-15.1.0.tar.gz
+43b49abc3f89b5c85beebf291cb796d438177fae1cfe49da438f96c338519741  libass-0.17.5.tar.gz
+4266651211cf61b2329d8e4680101f40989713885e57be4ed0b80dbc8eb80db9  libnfs-libnfs-8.0.1.tar.gz
+7ac8980a7bdd915644ce4719a89b8e53c882c5c22ab807867f47f46f56938847  libplacebo-v7.387.0.tar.gz
+fd5d8455635b76a2dd0584bb7fd59faa6ec8ac5fad9e65c5746b68838b1ed243  libsmb2-v6.0.0.tar.gz
+6240aead7951edea3cc98fa0fde8eddecc7bc8052e884ca338f062c3856e3856  mpv-v0.42.0.tar.gz
 ```
 
 ## Patches

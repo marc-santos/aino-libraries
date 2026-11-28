@@ -7,8 +7,10 @@ set -euo pipefail
 VENDOR_DIR="${0:A:h:h}"
 # FFmpeg's configure can't handle spaces in paths (the project lives in
 # "Untitled Project"), so all build paths go through a space-free symlink.
+# Each checkout (a git worktree has its own .build) gets its own symlink, named
+# by a hash of its path, so two checkouts never re-point each other's.
 REAL_BUILD_ROOT="$VENDOR_DIR/.build"
-BUILD_ROOT="${TMPDIR:-/tmp}/aino-vendor-build"
+BUILD_ROOT="${TMPDIR:-/tmp}/aino-vendor-build-$(print -rn -- "$REAL_BUILD_ROOT" | shasum | cut -c1-8)"
 mkdir -p "$REAL_BUILD_ROOT"
 [[ "$(readlink "$BUILD_ROOT" 2>/dev/null)" == "$REAL_BUILD_ROOT" ]] || ln -sfn "$REAL_BUILD_ROOT" "$BUILD_ROOT"
 SRC_DIR="$BUILD_ROOT/src"          # downloaded third-party sources (untrusted)
@@ -18,6 +20,7 @@ VENV_DIR="$BUILD_ROOT/venv"        # meson, ninja, pkgconf, cmake
 OUTPUT_DIR="$VENDOR_DIR/Frameworks"
 
 MIN_IOS="17.0"
+MIN_TVOS="17.0"
 JOBS="$(sysctl -n hw.ncpu)"
 
 # Pinned upstream versions. Publish these exact sources alongside each app
@@ -46,10 +49,12 @@ typeset -A REPOS=(
 )
 
 # Platforms we build: name -> "sdk clang-target"
-PLATFORMS=(iphoneos iphonesimulator)
+PLATFORMS=(iphoneos iphonesimulator appletvos appletvsimulator)
 typeset -A TARGETS=(
-    iphoneos        arm64-apple-ios$MIN_IOS
-    iphonesimulator arm64-apple-ios$MIN_IOS-simulator
+    iphoneos         arm64-apple-ios$MIN_IOS
+    iphonesimulator  arm64-apple-ios$MIN_IOS-simulator
+    appletvos        arm64-apple-tvos$MIN_TVOS
+    appletvsimulator arm64-apple-tvos$MIN_TVOS-simulator
 )
 
 TOOLS_BIN="$BUILD_ROOT/bin"          # pkg-config shim pointing at the real pkgconf binary
@@ -59,12 +64,19 @@ log() { print -P "%F{cyan}==>%f $*" }
 
 sdk_path() { xcrun --sdk "$1" --show-sdk-path }
 
+is_tvos() { [[ $1 == appletv* ]] }
+is_simulator() { [[ $1 == *simulator ]] }
+min_os() { if is_tvos $1; then print -r -- $MIN_TVOS; else print -r -- $MIN_IOS; fi }
+# CMAKE_SYSTEM_NAME for a platform.
+cmake_system() { if is_tvos $1; then print tvOS; else print iOS; fi }
+
 # Writes a meson cross file for a platform and prints its path.
 cross_file() {
     local platform=$1 target=${TARGETS[$1]} sdk=$(sdk_path $1)
     local file="$WORK_DIR/$platform/cross.ini"
     local subsystem=ios
-    [[ $platform == iphonesimulator ]] && subsystem=ios-simulator
+    is_tvos $platform && subsystem=tvos
+    is_simulator $platform && subsystem=$subsystem-simulator
     mkdir -p "${file:h}"
     cat > "$file" <<CROSS
 [binaries]
@@ -116,13 +128,18 @@ meson_build() {
     meson install -C "$build" --quiet
 }
 
-# Wraps a dylib + headers into an iOS framework bundle.
+# Wraps a dylib + headers into an iOS or tvOS framework bundle.
 #   make_framework <Name> <platform> <dylib> <modulemap-umbrella-header> <headers...>
 make_framework() {
     local name=$1 platform=$2 dylib=$3 umbrella=$4; shift 4
     local fw="$WORK_DIR/$platform/frameworks/$name.framework"
-    local supported=iPhoneOS
-    [[ $platform == iphonesimulator ]] && supported=iPhoneSimulator
+    local supported
+    case $platform in
+        iphoneos)         supported=iPhoneOS ;;
+        iphonesimulator)  supported=iPhoneSimulator ;;
+        appletvos)        supported=AppleTVOS ;;
+        appletvsimulator) supported=AppleTVSimulator ;;
+    esac
     rm -rf "$fw"; mkdir -p "$fw/Headers" "$fw/Modules"
     cp "$dylib" "$fw/$name"
     cp "$@" "$fw/Headers/"
@@ -148,18 +165,25 @@ MAP
     <key>CFBundleShortVersionString</key><string>1.0</string>
     <key>CFBundleVersion</key><string>1</string>
     <key>CFBundleSupportedPlatforms</key><array><string>$supported</string></array>
-    <key>MinimumOSVersion</key><string>$MIN_IOS</string>
+    <key>MinimumOSVersion</key><string>$(min_os $platform)</string>
 </dict>
 </plist>
 PLIST
     print -r -- "$fw"
 }
 
-# Combines the per-platform frameworks into Frameworks/<Name>.xcframework.
+# Combines the per-platform frameworks into Frameworks/<Name>.xcframework, once
+# every platform has one (from this run or an earlier one), so one platform can
+# be rebuilt without rebuilding the rest.
 make_xcframework() {
-    local name=$1 args=()
+    local name=$1 args=() fw
     for platform in $PLATFORMS; do
-        args+=(-framework "$WORK_DIR/$platform/frameworks/$name.framework")
+        fw="$WORK_DIR/$platform/frameworks/$name.framework"
+        if [[ ! -d "$fw" ]]; then
+            log "Not creating $name.xcframework yet: no $platform build"
+            return 0
+        fi
+        args+=(-framework "$fw")
     done
     mkdir -p "$OUTPUT_DIR"
     rm -rf "$OUTPUT_DIR/$name.xcframework"

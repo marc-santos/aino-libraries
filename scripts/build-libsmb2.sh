@@ -8,12 +8,12 @@ source "${0:A:h}/env.sh"
 build_libsmb2() {
     local platform=$1 build="$WORK_DIR/$platform/libsmb2" prefix="$PREFIX_ROOT/$platform"
     log "cmake: libsmb2 ($platform)"
-    rm -rf "$build"
+    rm -rf "$build"; mkdir -p "${build:h}"
     cmake -S "$SRC_DIR/libsmb2" -B "$build" -G Ninja \
-        -DCMAKE_SYSTEM_NAME=iOS \
+        -DCMAKE_SYSTEM_NAME=$(cmake_system $platform) \
         -DCMAKE_OSX_SYSROOT=$platform \
         -DCMAKE_OSX_ARCHITECTURES=arm64 \
-        -DCMAKE_OSX_DEPLOYMENT_TARGET=$MIN_IOS \
+        -DCMAKE_OSX_DEPLOYMENT_TARGET=$(min_os $platform) \
         -DCMAKE_BUILD_TYPE=Release \
         -DCMAKE_INSTALL_PREFIX="$prefix" \
         -DCMAKE_POLICY_VERSION_MINIMUM=3.5 \
@@ -73,4 +73,4 @@ for platform in $platforms; do
     build_libsmb2 $platform
     link_libsmb2 $platform
 done
-if (( ${#platforms} == ${#PLATFORMS} )); then make_xcframework Libsmb2; fi
+make_xcframework Libsmb2

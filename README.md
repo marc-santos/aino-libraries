@@ -20,8 +20,10 @@ submodules).
 
 ## Platforms built
 
-`iphoneos` and `iphonesimulator` (arm64, minimum iOS 17.0). See `PLATFORMS` and `MIN_IOS` in
-`scripts/env.sh`.
+- `iphoneos` and `iphonesimulator` (arm64, minimum iOS 17.0)
+- `appletvos` and `appletvsimulator` (arm64, minimum tvOS 17.0)
+
+See `PLATFORMS`, `MIN_IOS` and `MIN_TVOS` in `scripts/env.sh`.
 
 ## Build options that matter for the license
 
@@ -39,6 +41,7 @@ zsh scripts/fetch-sources.sh      # shallow-clones each pinned tag into .build/s
 zsh scripts/build-libmpv.sh       # -> Frameworks/Libmpv.xcframework
 zsh scripts/build-libsmb2.sh      # -> Frameworks/Libsmb2.xcframework
 zsh scripts/build-libnfs.sh       # -> Frameworks/Libnfs.xcframework
+zsh scripts/check-frameworks.sh   # checks each slice's platform, minimum OS and exports
 ```
 
 To build from the release tarballs instead of cloning upstream, extract each one into `.build/src/`

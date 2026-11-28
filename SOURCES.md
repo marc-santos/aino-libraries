@@ -4,6 +4,8 @@ The exact versions that ship in Aino. The commit is the authoritative pin; the t
 `scripts/env.sh` clones. Tarballs are attached to the Release and are checkouts of that commit with
 submodules and without `.git` metadata.
 
+Since 2026-11-28 the scripts also build tvOS (device and simulator) from the same sources.
+
 | Library | Version | Framework | License | Upstream | Commit | Tarball |
 |---|---|---|---|---|---|---|
 | mpv | v0.42.0 | Libmpv | LGPL-2.1-or-later | https://github.com/mpv-player/mpv | `b0841e8c4d156b8403dc1876c4cbd9011eb583f3` | `mpv-v0.42.0.tar.gz` |

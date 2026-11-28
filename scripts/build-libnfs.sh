@@ -12,12 +12,12 @@ source "${0:A:h}/env.sh"
 build_libnfs() {
     local platform=$1 build="$WORK_DIR/$platform/libnfs" prefix="$PREFIX_ROOT/$platform"
     log "cmake: libnfs ($platform)"
-    rm -rf "$build"
+    rm -rf "$build"; mkdir -p "${build:h}"
     cmake -S "$SRC_DIR/libnfs" -B "$build" -G Ninja \
-        -DCMAKE_SYSTEM_NAME=iOS \
+        -DCMAKE_SYSTEM_NAME=$(cmake_system $platform) \
         -DCMAKE_OSX_SYSROOT=$platform \
         -DCMAKE_OSX_ARCHITECTURES=arm64 \
-        -DCMAKE_OSX_DEPLOYMENT_TARGET=$MIN_IOS \
+        -DCMAKE_OSX_DEPLOYMENT_TARGET=$(min_os $platform) \
         -DCMAKE_BUILD_TYPE=Release \
         -DCMAKE_INSTALL_PREFIX="$prefix" \
         -DCMAKE_POLICY_VERSION_MINIMUM=3.5 \
@@ -81,4 +81,4 @@ for platform in $platforms; do
     build_libnfs $platform
     link_libnfs $platform
 done
-if (( ${#platforms} == ${#PLATFORMS} )); then make_xcframework Libnfs; fi
+make_xcframework Libnfs

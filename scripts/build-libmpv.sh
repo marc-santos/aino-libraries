@@ -120,4 +120,4 @@ for platform in $platforms; do
         esac
     done
 done
-if (( ${#platforms} == ${#PLATFORMS} )); then make_xcframework Libmpv; fi
+make_xcframework Libmpv

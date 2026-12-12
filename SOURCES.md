@@ -4,6 +4,11 @@ The exact versions that ship in Aino. The commit is the authoritative pin; the t
 `scripts/env.sh` clones. Tarballs are attached to the Release and are checkouts of that commit with
 submodules and without `.git` metadata.
 
+Since 2026-11-30 the scripts also build libssh2 and Mbed TLS (`build-libssh2.sh`), for SFTP and FTPS. Their
+licenses don't require publishing source, so they have no tarball; `fetch-sources.sh` clones their pinned tags.
+Since 2026-12-12 `Libmpv` and `Libmbedtls` carry a privacy manifest from `scripts/privacy/`; no source or version
+changed, so the tarballs are the same as in `aino-2026-11-29`.
+
 Since 2026-11-28 the scripts also build tvOS (device and simulator) from the same sources, FFmpeg decodes AV1 through dav1d (`--enable-libdav1d`), and `Libmpv` exports FFmpeg's public API.
 
 | Library | Version | Framework | License | Upstream | Commit | Tarball |
@@ -18,6 +23,8 @@ Since 2026-11-28 the scripts also build tvOS (device and simulator) from the sam
 | FreeType | VER-2-14-3 (2.14.3) | Libmpv | FreeType License (FTL) | https://github.com/freetype/freetype | `0a0221a1347e2f1e07c395263540026e9a0aa7c7` | `freetype-VER-2-14-3.tar.gz` |
 | libsmb2 | v6.0.0 (also tagged `libsmb2-6.0`) | Libsmb2 | LGPL-2.1-or-later | https://github.com/sahlberg/libsmb2 | `b9444620ba7f26ed216a663bf2282a9427e36c36` | `libsmb2-v6.0.0.tar.gz` |
 | libnfs | libnfs-8.0.1 | Libnfs | LGPL-2.1-or-later (protocol files BSD) | https://github.com/sahlberg/libnfs | `504caa8c1c249da799b4a3bf88419f10b650e75b` | `libnfs-libnfs-8.0.1.tar.gz` |
+| libssh2 | libssh2-1.11.1 | Libssh2 | BSD-3-Clause | https://github.com/libssh2/libssh2 | `a312b43325e3383c865a87bb1d26cb52e3292641` | none (permissive license; clone the tag) |
+| Mbed TLS | v3.6.8 | Libmbedtls | Apache-2.0 | https://github.com/Mbed-TLS/mbedtls | `82e69999f91126589a28b70dd75b69fbcabe2711` | none (permissive license; clone the tag) |
 
 ## Submodules inside the tarballs
 

@@ -36,6 +36,8 @@ typeset -A VERSIONS=(
     mpv         v0.42.0
     libsmb2     v6.0.0
     libnfs      libnfs-8.0.1
+    libssh2     libssh2-1.11.1
+    mbedtls     v3.6.8
 )
 typeset -A REPOS=(
     dav1d       https://code.videolan.org/videolan/dav1d.git
@@ -48,6 +50,8 @@ typeset -A REPOS=(
     mpv         https://github.com/mpv-player/mpv.git
     libsmb2     https://github.com/sahlberg/libsmb2.git
     libnfs      https://github.com/sahlberg/libnfs.git
+    libssh2     https://github.com/libssh2/libssh2.git
+    mbedtls     https://github.com/Mbed-TLS/mbedtls.git
 )
 
 # Platforms we build: name -> "sdk clang-target"
@@ -171,6 +175,14 @@ MAP
 </dict>
 </plist>
 PLIST
+    # Apple's privacy manifest, for a library that calls a required-reason API (check-frameworks.sh
+    # checks each manifest names every category its binary imports). Libmpv: stat/fstat/lstat on the
+    # files it plays (C617.1 in Aino's container, 3B52.1 picked in Files), mach_absolute_time for its
+    # clock (35F9.1), and fstatfs, which mpv uses to tell a network file system (no exact reason;
+    # E174.1 is the closest). Libmbedtls: stat in its certificate-folder loader (C617.1; Aino doesn't
+    # call it). Libsmb2, Libnfs and Libssh2 call none, so they have no manifest.
+    local manifest="$VENDOR_DIR/scripts/privacy/$name.xcprivacy"
+    [[ -f "$manifest" ]] && cp "$manifest" "$fw/PrivacyInfo.xcprivacy"
     print -r -- "$fw"
 }
 

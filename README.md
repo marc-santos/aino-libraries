@@ -3,19 +3,27 @@
 Source code, pinned versions and build scripts for the open source libraries that ship in Aino.
 Provided to meet LGPL source obligations.
 
-Aino itself is closed source. It ships these libraries as three dynamic frameworks, which the app
+Aino itself is closed source. It ships these libraries as five dynamic frameworks, which the app
 links dynamically (never statically), so you can rebuild a framework from the sources here and
-replace it.
+replace it. Three hold LGPL code; the other two (`Libssh2`, `Libmbedtls`) are under permissive licenses
+and are here so every framework in the app can be rebuilt the same way.
 
 | Framework | Contents | License |
 |---|---|---|
 | `Libmpv.xcframework` | mpv, FFmpeg, libplacebo, FriBidi (LGPL-2.1-or-later); libass (ISC), HarfBuzz (MIT), FreeType (FTL), dav1d (BSD-2-Clause) | LGPL-2.1-or-later as a whole |
 | `Libsmb2.xcframework` | libsmb2 | LGPL-2.1-or-later |
 | `Libnfs.xcframework` | libnfs (the library only; its utilities and examples are GPL and are not built). Its protocol files are BSD. | LGPL-2.1-or-later |
+| `Libssh2.xcframework` | libssh2, linked against `Libmbedtls` for its crypto (SFTP) | BSD-3-Clause |
+| `Libmbedtls.xcframework` | Mbed TLS (libssh2's crypto and the FTPS client's TLS) | Apache-2.0 |
 
 Since 2026-11-28 FFmpeg decodes AV1 through dav1d, and `Libmpv` also exports FFmpeg's public API
 (`av_*`, `avformat_*`, `avio_*`, `avcodec_*`, `avutil_*`) with the FFmpeg headers that API needs, so the
 app can remux video with FFmpeg directly. A replacement `Libmpv` must export the same.
+
+Since 2026-12-12 `Libmpv` and `Libmbedtls` carry Apple's privacy manifest (`PrivacyInfo.xcprivacy`),
+copied into each framework from `scripts/privacy/` by `make_framework` in `scripts/env.sh`; it gives
+the reasons for the required-reason APIs the library calls. `check-frameworks.sh` checks that each
+slice's manifest names every such API its binary imports. A replacement framework needs the same manifest.
 
 Exact versions, upstream repositories, commits and checksums are in [`SOURCES.md`](SOURCES.md).
 License texts are in [`licenses/`](licenses/). The source of each shipped version is attached to this
@@ -45,7 +53,8 @@ zsh scripts/fetch-sources.sh      # shallow-clones each pinned tag into .build/s
 zsh scripts/build-libmpv.sh       # -> Frameworks/Libmpv.xcframework
 zsh scripts/build-libsmb2.sh      # -> Frameworks/Libsmb2.xcframework
 zsh scripts/build-libnfs.sh       # -> Frameworks/Libnfs.xcframework
-zsh scripts/check-frameworks.sh   # checks each slice's platform, minimum OS and exports
+zsh scripts/build-libssh2.sh      # -> Frameworks/Libmbedtls.xcframework and Libssh2.xcframework
+zsh scripts/check-frameworks.sh   # checks each slice's platform, minimum OS, exports and privacy manifest
 ```
 
 `scripts/list-notice-files.sh` and `scripts/extract_notices.py` collect the third-party notices the app

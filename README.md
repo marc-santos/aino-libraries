@@ -30,6 +30,15 @@ License texts are in [`licenses/`](licenses/). The source of each shipped versio
 repository's [Releases](../../releases) as a tarball (a full checkout at the pinned tag, with
 submodules).
 
+## Which version
+
+The Source Code link in the app opens this page, and each shipped version's scripts are at its tag.
+
+| Aino version | Scripts | Source tarballs | Patches |
+|---|---|---|---|
+| 1.0.0 (build 850) | tag `aino-1.0.0` | release `aino-2026-11-29` | none |
+| 1.1.0 (in development) | `main` | release `aino-2026-11-29` | mpv 0001 (`scripts/patches/mpv/`) |
+
 ## Platforms built
 
 - `iphoneos` and `iphonesimulator` (arm64, minimum iOS 17.0)
@@ -41,7 +50,11 @@ See `PLATFORMS`, `MIN_IOS` and `MIN_TVOS` in `scripts/env.sh`.
 
 - mpv is built with `-Dgpl=false`.
 - FFmpeg is built without `--enable-gpl` and without `--enable-nonfree`.
-- No library is modified: there are no patches. Each one is built from its unmodified upstream tag.
+- Aino's patches live in `scripts/patches/<library>/` and are applied by the build (`apply_patches` in
+  `scripts/env.sh`). There is one, since Aino 1.1.0: `build-libmpv.sh` applies
+  `scripts/patches/mpv/0001-audiounit-stereo-without-channel-layout.patch` to mpv before building it, so
+  mpv's iOS and tvOS audio output plays stereo when the route reports no channel layout. Every other
+  library is built from its unmodified upstream tag. See [`SOURCES.md`](SOURCES.md#patches).
 
 ## Rebuilding
 

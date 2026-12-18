@@ -118,6 +118,30 @@ CROSS
     print -r -- "$file"
 }
 
+# Applies Aino's patches in scripts/patches/<name>/ (in name order) to a fetched source. A clone
+# (fetch-sources.sh; builds happen in WORK_DIR) goes back to its pinned tag first, so a patch
+# removed or changed since the last build never stays in it, and rebuilding is safe. A source
+# unpacked from a published tarball has no clone to go back to: there a patch already applied is
+# skipped, and one that fits neither way stops the build (unpack the tarball again). git looks no
+# higher than the source for a repository: inside another one (Aino's own checkout) `git apply`
+# would take the patch's files to be outside it and skip them without a word.
+apply_patches() {
+    local name=$1 src="$SRC_DIR/$1" patch is_clone=false
+    local -x GIT_CEILING_DIRECTORIES="${SRC_DIR:A}"
+    [[ -e "$src/.git" ]] && is_clone=true
+    if $is_clone; then
+        git -C "$src" checkout --quiet -- .
+        git -C "$src" clean -fdq
+    fi
+    for patch in "$VENDOR_DIR/scripts/patches/$name"/*.patch(N); do
+        if ! $is_clone && git -C "$src" apply --reverse --check "$patch" 2>/dev/null; then
+            continue
+        fi
+        log "patch: $name ${patch:t}"
+        git -C "$src" apply "$patch"
+    done
+}
+
 # Common meson setup for a static, release build into the platform prefix.
 meson_build() {
     local name=$1 platform=$2; shift 2

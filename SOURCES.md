@@ -55,4 +55,11 @@ fd5d8455635b76a2dd0584bb7fd59faa6ec8ac5fad9e65c5746b68838b1ed243  libsmb2-v6.0.0
 
 ## Patches
 
-None. Every library is built from its unmodified upstream source.
+One, in mpv. Every other library is built from its unmodified upstream source. Patches live in
+`scripts/patches/<library>/` and are applied in name order by `apply_patches` in `scripts/env.sh`.
+
+- `scripts/patches/mpv/0001-audiounit-stereo-without-channel-layout.patch`
+  (SHA-256 `332097fc30350fec0687b43460379ec66c1b3f25db4d8ecaad8b25212b571547`): mpv's iOS and tvOS audio
+  output (`ao_audiounit`) plays stereo when the audio route reports no channel layout, instead of playing no
+  sound. In Aino 1.1.0 and later; not in 1.0.0. The mpv tarball in release `aino-2026-11-29` is the
+  unpatched pinned tag (`v0.42.0`); `build-libmpv.sh` applies the patch before building mpv.

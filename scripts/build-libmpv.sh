@@ -82,7 +82,8 @@ build_ffmpeg() {
 
 build_mpv() {
     # auto_features=disabled turns off every optional feature; we then opt in
-    # to only what iOS playback needs.
+    # to only what iOS playback needs. Aino's patches (scripts/patches/mpv) go on first.
+    apply_patches mpv
     meson_build mpv $1 -Dauto_features=disabled \
         -Dlibmpv=true -Dcplayer=false -Dgpl=false -Dtests=false -Dfuzzers=false \
         -Dbuild-date=false -Diconv=enabled -Dzlib=enabled \
